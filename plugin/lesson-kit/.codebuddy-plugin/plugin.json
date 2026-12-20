@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lesson-kit",
+  "version": "1.0.0",
+  "description": "教材原图级备课插件：按班级管理资产，从选定教材版本自动生成标准教案（docx）、可视化课件（pptx，教材原图还原 + 点击动画 + 4 套画风）与可选课堂动画视频（单文件 HTML，内容大纲由用户提出）。",
+  "author": {
+    "name": "wuzhenbang0930",
+    "email": "wuzhenbang930@163.com"
+  },
+  "license": "UNLICENSED",
+  "keywords": ["教学", "备课", "教案", "PPT", "课件", "教材", "teaching", "lesson-plan"],
+  "extensions": {
+    "ai.workbuddy": {
+      "schemaVersion": "1.0.0",
+      "display": {
+        "displayName": {
+          "zh": "教材原图级备课助手",
+          "en": "Lesson Kit Studio"
+        },
+        "description": {
+          "zh": "给老师用的备课助手：先选学科与教材版本，再按教材原文和原图出标准教案、可视化课件和课堂动画。",
+          "en": "Textbook-faithful lesson kit generator: a lesson plan (.docx), an illustrated slide deck (.pptx), and an optional single-file HTML animation."
+        }
+      }
+    }
+  }
+}

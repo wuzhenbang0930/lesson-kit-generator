@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motion Video Composition Template</title>
+  <style>
+    :root {
+      --cinema: #090c10;
+      --panel: #11161d;
+      --border: #242c37;
+      --ivory: #f6f3ec;
+      --gold: #f59e0b;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--cinema);
+      color: var(--ivory);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .player-shell { width: 100%; max-width: 1120px; display: flex; flex-direction: column; gap: 12px; }
+    .viewport-frame {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      background: #0d1218; border-radius: 16px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 28px 80px rgba(0,0,0,0.65);
+    }
+    .stage {
+      position: absolute; top: 0; left: 0; width: 1920px; height: 1080px;
+      transform-origin: top left; background: #0c1117; overflow: hidden;
+    }
+    .clip { position: absolute; inset: 0; opacity: 0; visibility: hidden; overflow: hidden; }
+    .top-bar { position: absolute; top: 0; left: 0; height: 6px; width: 100%; background: rgba(255,255,255,0.08); z-index: 50; }
+    .top-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #f59e0b); transform-origin: left center; transform: scaleX(0); }
+    .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, transparent 52%, rgba(0,0,0,0.58) 100%); z-index: 40; }
+    .subtitle-layer { position: absolute; left: 0; right: 0; bottom: 42px; display: flex; justify-content: center; padding: 0 120px; z-index: 45; pointer-events: none; }
+    .subtitle-box { background: rgba(8,12,16,0.78); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(10px); border-radius: 18px; padding: 18px 36px; text-align: center; max-width: 1480px; }
+    .sub-en { font-size: 32px; font-weight: 700; color: #fff; line-height: 1.3; }
+    .sub-cn { font-size: 26px; font-weight: 500; color: #cbd5e1; margin-top: 6px; }
+    .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .scrubber-row { display: flex; align-items: center; gap: 12px; }
+    .scrubber { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: #27313f; outline: none; cursor: pointer; }
+    .scrubber::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); border: 2px solid #090c10; cursor: pointer; }
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-group { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn { background: #1b232e; border: 1px solid #2d3847; color: var(--ivory); font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 9px; cursor: pointer; }
+    .ctrl-btn.primary { background: #10b981; border-color: #10b981; color: #062118; font-weight: 700; min-width: 96px; }
+    .timecode { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #cbd5e1; min-width: 96px; text-align: right; }
+    .scene-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .scene-pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #171e27; border: 1px solid #263140; color: #9aa6b2; cursor: pointer; }
+    .scene-pill.active { background: rgba(245,158,11,0.16); border-color: var(--gold); color: var(--gold); }
+
+    /* ---- 章节条：按章节跳转 / 逐段播放 ---- */
+    .chapter-bar{display:flex;flex-wrap:wrap;gap:8px;}
+    .chap{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:10px;background:#151c26;border:1px solid #263140;color:#a9b6c5;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s,color .15s;}
+    .chap:hover{background:#1c2634;border-color:#3a4a5e;color:#e6edf3;}
+    .chap-no{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;border-radius:6px;background:#243041;color:#9fb1c6;font-size:11px;font-weight:800;letter-spacing:0.5px;}
+    .chap-name{font-size:13px;font-weight:700;}
+    .chap-time{font-size:11px;font-weight:600;color:#6f7f92;font-variant-numeric:tabular-nums;}
+    .chap.active{background:rgba(245,158,11,0.16);border-color:var(--gold);color:var(--gold);}
+    .chap.active .chap-no{background:var(--gold);color:#1a1205;}
+    .chap.active .chap-time{color:var(--gold);opacity:.85;}
+    .center-scene { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 120px; }
+  </style>
+</head>
+<body>
+  <div class="player-shell">
+    <div class="viewport-frame" id="viewportFrame">
+      <div id="mainStage" class="stage" data-composition-id="main" data-width="1920" data-height="1080" data-duration="12">
+        <div class="top-bar"><div id="topBarFill" class="top-bar-fill"></div></div>
+
+        <!-- Replace scenes below with your topic beats -->
+        <section class="clip" id="scene1" data-start="0" data-duration="6" data-track-index="1">
+          <div class="center-scene" style="background: radial-gradient(ellipse at 30% 30%, rgba(16,185,129,0.22), transparent 60%), #0b1116;">
+            <div id="s1Title" style="font-size:140px; font-weight:800; letter-spacing:-0.04em;">Your Video Title</div>
+            <div id="s1Sub" style="font-size:40px; color:#cbd5e1; margin-top:24px;">Replace with your subtitle or lesson topic</div>
+          </div>
+        </section>
+
+        <section class="clip" id="scene2" data-start="6" data-duration="6" data-track-index="1">
+          <div class="center-scene" style="background: radial-gradient(ellipse at 70% 70%, rgba(245,158,11,0.22), transparent 60%), #0b1116;">
+            <div id="s2Title" style="font-size:112px; font-weight:800; color:#f59e0b;">Scene 02 · Key Idea</div>
+          </div>
+        </section>
+
+        <div class="subtitle-layer">
+          <div class="subtitle-box">
+            <div class="sub-en" id="subEn">Opening title line.</div>
+            <div class="sub-cn" id="subCn">片头字幕说明</div>
+          </div>
+        </div>
+        <div class="vignette"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="scrubber-row">
+        <input id="scrubber" class="scrubber" type="range" min="0" max="12" step="0.02" value="0" />
+        <div class="timecode" id="timecode">00:00 / 00:12</div>
+      </div>
+      <div class="chapter-bar" id="chapterBar"></div>
+      <div class="btn-row">
+        <div class="btn-group">
+          <button id="btnPlay" class="ctrl-btn primary">▶ 播放</button>
+          <button id="btnRestart" class="ctrl-btn">↺ 重播</button>
+          <select id="selSpeed" class="ctrl-btn">
+            <option value="0.8">0.8x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+          <label class="ctrl-btn" style="display:flex; align-items:center; gap:6px;">
+            <input id="chkSpeak" type="checkbox" style="accent-color:#10b981;" />
+            <span>旁白朗读</span>
+          </label>
+          <select id="selVoice" class="ctrl-btn" title="朗读声音">
+            <option value="">声音：自动</option>
+          </select>
+        </div>
+                <div class="btn-group">
+          <button id="btnPrev" class="ctrl-btn" title="上一段">⏮ 上一段</button>
+          <button id="btnNext" class="ctrl-btn" title="下一段">下一段 ⏭</button>
+          <select id="selMode" class="ctrl-btn" title="播放方式">
+            <option value="all" selected>整片连播</option>
+            <option value="seg">逐段播放</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DURATION = 12;
+    // chapter：章节名（同一 chapter 的连续字幕合并成一个章节；不写则用 label）
+    const SUBTITLES = [
+      { start: 0, end: 6, chapter: "片头", label: "片头", en: "Opening title line.", cn: "片头字幕说明" },
+      { start: 6, end: 12, chapter: "核心概念", label: "核心概念", en: "Second scene key concept.", cn: "第二幕核心概念字幕" }
+    ];
+
+    const viewportFrame = document.getElementById("viewportFrame");
+    const mainStage = document.getElementById("mainStage");
+    function fitStage() { mainStage.style.transform = `scale(${viewportFrame.getBoundingClientRect().width / 1920})`; }
+    window.addEventListener("resize", fitStage);
+    fitStage();
+
+    // Zero-dependency deterministic GSAP-compatible timeline engine
+    const EASE = {
+      none: t => t,
+      "power2.in": t => t * t,
+      "power2.out": t => 1 - (1 - t) * (1 - t),
+      "power2.inOut": t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+      "power3.out": t => 1 - Math.pow(1 - t, 3),
+      "expo.out": t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t),
+      "back.out(1.4)": t => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+    };
+    const gsap = {
+      timeline({ paused = true } = {}) {
+        const tweens = [], baseState = new WeakMap(), callbacks = {};
+        let curTime = 0, isPaused = paused, scaleFactor = 1, rafId = null, lastFrame = null, maxDuration = 0;
+        const getEls = t => typeof t === "string" ? Array.from(document.querySelectorAll(t)) : (t instanceof Element ? [t] : Array.from(t || []));
+        const ensureBase = el => {
+          if (!baseState.has(el)) baseState.set(el, { x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, scaleX: 1, scaleY: 1, opacity: el.classList.contains("clip") ? 0 : 1, autoAlpha: el.classList.contains("clip") ? 0 : 1, strokeDashoffset: el.getAttribute("stroke-dashoffset") !== null ? Number(el.getAttribute("stroke-dashoffset")) : null });
+          return baseState.get(el);
+        };
+        const applyProps = (el, p) => {
+          if ("opacity" in p || "autoAlpha" in p) {
+            const op = "autoAlpha" in p ? p.autoAlpha : p.opacity;
+            el.style.opacity = String(Math.max(0, Math.min(1, op)));
+            if ("autoAlpha" in p) el.style.visibility = op <= 0.001 ? "hidden" : "visible";
+          }
+          if ("strokeDashoffset" in p && p.strokeDashoffset !== null) el.setAttribute("stroke-dashoffset", String(p.strokeDashoffset));
+          const parts = [];
+          if (p.x || p.y) parts.push(`translate3d(${p.x || 0}px, ${p.y || 0}px, 0)`);
+          if (p.xPercent || p.yPercent) parts.push(`translate(${p.xPercent || 0}%, ${p.yPercent || 0}%)`);
+          const sx = (p.scale ?? 1) * (p.scaleX ?? 1), sy = (p.scale ?? 1) * (p.scaleY ?? 1);
+          if (sx !== 1 || sy !== 1) parts.push(`scale(${sx}, ${sy})`);
+          el.style.transform = parts.join(" ");
+        };
+        const addTween = (kind, target, a, b, pos) => {
+          const fromVars = kind === "fromTo" ? a : (kind === "from" ? a : null);
+          const toVars = kind === "fromTo" ? b : (kind === "to" || kind === "set" ? a : {});
+          const dur = kind === "set" ? 0 : (toVars.duration ?? fromVars?.duration ?? 0.5);
+          const stagger = toVars.stagger ?? fromVars?.stagger ?? 0;
+          const easeFn = EASE[toVars.ease || fromVars?.ease || "power2.out"] || EASE["power2.out"];
+          const repeat = toVars.repeat || 0, yoyo = Boolean(toVars.yoyo);
+          const startPos = typeof pos === "number" ? pos : maxDuration;
+          const meta = new Set(["duration", "ease", "stagger", "repeat", "yoyo"]);
+          getEls(target).forEach((el, idx) => {
+            const base = ensureBase(el), keys = new Set();
+            if (fromVars) Object.keys(fromVars).forEach(k => !meta.has(k) && keys.add(k));
+            if (toVars) Object.keys(toVars).forEach(k => !meta.has(k) && keys.add(k));
+            const tStart = startPos + idx * stagger, totalDur = dur * (repeat + 1);
+            if (tStart + totalDur > maxDuration) maxDuration = tStart + totalDur;
+            const startVals = {}, endVals = {};
+            keys.forEach(k => {
+              const bv = base[k] ?? 0;
+              if (kind === "set") { startVals[k] = endVals[k] = toVars[k]; }
+              else if (kind === "from") { startVals[k] = fromVars[k]; endVals[k] = bv; }
+              else if (kind === "fromTo") { startVals[k] = fromVars[k]; endVals[k] = toVars[k]; }
+              else { startVals[k] = null; endVals[k] = toVars[k]; }
+            });
+            tweens.push({ el, start: tStart, dur, totalDur, repeat, yoyo, easeFn, startVals, endVals, keys: Array.from(keys) });
+          });
+          return api;
+        };
+        const renderAt = t => {
+          const map = new Map();
+          tweens.forEach(tw => { if (!map.has(tw.el)) map.set(tw.el, Object.assign({}, ensureBase(tw.el))); });
+          tweens.slice().sort((a, b) => a.start - b.start).forEach(tw => {
+            const st = map.get(tw.el);
+            if (tw.dur === 0) { if (t >= tw.start) tw.keys.forEach(k => st[k] = tw.endVals[k]); return; }
+            if (t < tw.start) return;
+            const elapsed = t - tw.start;
+            let p = elapsed >= tw.totalDur ? (tw.yoyo && tw.repeat % 2 === 1 ? 0 : 1) : ((elapsed % tw.dur) / tw.dur);
+            if (elapsed < tw.totalDur && tw.yoyo && Math.floor(elapsed / tw.dur) % 2 === 1) p = 1 - p;
+            const e = tw.easeFn(Math.max(0, Math.min(1, p)));
+            tw.keys.forEach(k => { const sv = tw.startVals[k] ?? st[k]; st[k] = sv + (tw.endVals[k] - sv) * e; });
+          });
+          map.forEach((st, el) => applyProps(el, st));
+        };
+        let stopAt = DURATION;
+        const step = now => {
+          if (isPaused) return;
+          if (lastFrame !== null) {
+            curTime += (now - lastFrame) / 1000 * scaleFactor;
+            const limit = Math.min(DURATION, stopAt);
+            if (curTime >= limit) { curTime = limit; renderAt(curTime); callbacks.onUpdate?.(); isPaused = true; rafId = null; lastFrame = null; callbacks.onComplete?.(); return; }
+          }
+          lastFrame = now; renderAt(curTime); callbacks.onUpdate?.(); rafId = requestAnimationFrame(step);
+        };
+        const api = {
+          to: (t, v, p) => addTween("to", t, v, null, p),
+          from: (t, v, p) => addTween("from", t, v, null, p),
+          fromTo: (t, f, v, p) => addTween("fromTo", t, f, v, p),
+          set: (t, v, p) => addTween("set", t, v, null, p),
+          seek: t => { curTime = Math.max(0, Math.min(DURATION, Number(t) || 0)); renderAt(curTime); return api; },
+          setStopAt: t => { stopAt = Math.max(0, Math.min(DURATION, Number(t) || 0)); return api; },
+          play: () => { if (!isPaused) return api; isPaused = false; lastFrame = null; rafId = requestAnimationFrame(step); return api; },
+          pause: () => { isPaused = true; lastFrame = null; if (rafId) { cancelAnimationFrame(rafId); rafId = null; } return api; },
+          paused: () => isPaused, time: () => curTime,
+          timeScale: v => (v !== undefined ? (scaleFactor = v) : scaleFactor),
+          eventCallback: (n, fn) => { callbacks[n] = fn; return api; }
+        };
+        return api;
+      }
+    };
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.to("#topBarFill", { scaleX: 1, duration: DURATION, ease: "none" }, 0);
+    tl.set("#scene1", { autoAlpha: 1 }, 0).set("#scene1", { autoAlpha: 0 }, 6);
+    tl.from("#s1Title", { yPercent: 100, opacity: 0, duration: 0.8, ease: "expo.out" }, 0.2);
+    tl.from("#s1Sub", { y: 30, opacity: 0, duration: 0.6, ease: "power3.out" }, 0.6);
+    tl.set("#scene2", { autoAlpha: 1 }, 6);
+    tl.from("#s2Title", { scale: 0.9, opacity: 0, duration: 0.7, ease: "back.out(1.4)" }, 6.2);
+    window.__timelines["main"] = tl;
+
+    const scrubber = document.getElementById("scrubber"), timecode = document.getElementById("timecode");
+    const btnPlay = document.getElementById("btnPlay"), btnRestart = document.getElementById("btnRestart");
+    const selSpeed = document.getElementById("selSpeed"), chkSpeak = document.getElementById("chkSpeak");
+    const subEn = document.getElementById("subEn"), subCn = document.getElementById("subCn");
+    let lastIdx = -1;
+    const fmt = s => `${String(Math.floor(s/60)).padStart(2,"0")}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    // 朗读声音：自动挑最自然的女声（避开系统老爷爷/机器人嗓音），也可在控制栏手动选
+    const selVoice = document.getElementById("selVoice");
+    const BAD_VOICES = /^(Fred|Albert|Grandpa|Grandma|Junior|Ralph|Kathy|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Bahh|Bubbles|Cellos|Whisper|Zarvox|Organ|Trinoids|Good News|Bad News|Wobble|Jester|Superstar|Boing|Bells)\b/;
+    const voiceRank = v => { const n = v.name; if (/Google US English|Natural|Neural|Premium|Enhanced/i.test(n)) return 0; if (/Samantha|Ava|Allison|Karen|Serena|Zira|Aria|Jenny|Michelle|Sonia|Ana/i.test(n)) return 1; if (/Alex|Daniel|Tom|Mark|Guy|Davis/i.test(n)) return 2; return 3; };
+    let autoVoiceURI = "";
+    function fillVoices(){
+      if (!("speechSynthesis" in window)) return;
+      const vs = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang) && !BAD_VOICES.test(v.name)).sort((a,b) => voiceRank(a) - voiceRank(b));
+      const cur = selVoice.value || autoVoiceURI;
+      const best = vs.find(v => /Google US English/i.test(v.name)) || vs.find(v => voiceRank(v) === 0) || vs.find(v => voiceRank(v) === 1) || vs.find(v => v.lang === "en-US") || vs[0];
+      if (best) autoVoiceURI = best.voiceURI;
+      selVoice.innerHTML = `<option value="">声音：自动（${best ? best.name : "系统默认"}）</option>` + vs.map(v => `<option value="${v.voiceURI}">${v.name}</option>`).join("");
+      if (cur) selVoice.value = cur;
+    }
+    if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
+    function pickVoice(){ const vs = speechSynthesis.getVoices(); const uri = selVoice.value || autoVoiceURI; return vs.find(v => v.voiceURI === uri) || null; }
+    const speak = text => { if (!chkSpeak.checked || !("speechSynthesis" in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; const v = pickVoice(); if (v) u.voice = v; u.pitch = 1.0; u.rate = (Number(selSpeed.value) || 1) * 1.05; speechSynthesis.speak(u); } catch(e){} };
+    // ---- 章节播放：按章节跳转 / 逐段播放（每段播完自动停） / 上一段下一段 ----
+    const selMode = document.getElementById("selMode"), chapBar = document.getElementById("chapterBar");
+    const btnPrev = document.getElementById("btnPrev"), btnNext = document.getElementById("btnNext");
+    const CHAPTERS = (() => {
+      const out = [];
+      SUBTITLES.forEach(s => {
+        const name = String(s.chapter || s.label).replace(/^\d+\s*/, "");
+        const last = out[out.length - 1];
+        if (last && last.name === name) last.end = s.end;
+        else out.push({ name, start: s.start, end: s.end });
+      });
+      return out;
+    })();
+    chapBar.innerHTML = CHAPTERS.map((c, i) => `<button class="chap" data-i="${i}"><span class="chap-no">${String(i + 1).padStart(2, "0")}</span><span class="chap-name">${c.name}</span><span class="chap-time">${fmt(c.start)}</span></button>`).join("");
+    let curChap = -1, segEnd = null;
+    const stopAt = () => (segEnd == null ? DURATION : Math.min(segEnd, DURATION));
+    function setSeg(end) { segEnd = (end == null ? null : Math.min(end, DURATION)); tl.setStopAt(segEnd == null ? DURATION : segEnd); }
+    function markChapters(t) {
+      const i = CHAPTERS.findIndex(c => t >= c.start && t < c.end);
+      if (i !== curChap) { curChap = i; chapBar.querySelectorAll(".chap").forEach((el, k) => el.classList.toggle("active", k === i)); }
+    }
+    function jumpTo(i, autoplay) {
+      i = Math.max(0, Math.min(CHAPTERS.length - 1, i));
+      const c = CHAPTERS[i];
+      setSeg(selMode.value === "seg" ? c.end : null);
+      tl.pause();
+      lastIdx = -1; curChap = -1;
+      const t = c.start + 0.001;
+      tl.seek(t); sync(t, true);
+      if (autoplay) { tl.play(); btnPlay.textContent = "⏸ 暂停"; } else { btnPlay.textContent = "▶ 播放"; }
+    }
+    chapBar.querySelectorAll(".chap").forEach(el => el.addEventListener("click", () => jumpTo(Number(el.dataset.i), true)));
+    function curIndex() {
+      const t = tl.time();
+      let i = CHAPTERS.findIndex(c => t >= c.start && t < c.end);
+      if (i < 0) i = t >= DURATION - 0.05 ? CHAPTERS.length - 1 : 0;
+      return i;
+    }
+    btnPrev.addEventListener("click", () => { const i = curIndex(); const t = tl.time(); jumpTo(t - CHAPTERS[i].start > 1.2 ? i : Math.max(0, i - 1), true); });
+    btnNext.addEventListener("click", () => jumpTo(Math.min(CHAPTERS.length - 1, curIndex() + 1), true));
+    selMode.addEventListener("change", () => { const c = CHAPTERS[curIndex()]; setSeg(selMode.value === "seg" ? c.end : null); });
+
+    function sync(t, fs) {
+      scrubber.value = t.toFixed(2); timecode.textContent = `${fmt(t)} / ${fmt(DURATION)}`;
+      const i = Math.max(0, SUBTITLES.findIndex(s => t >= s.start && t < s.end));
+      if (i !== lastIdx) { lastIdx = i; subEn.textContent = SUBTITLES[i].en; subCn.textContent = SUBTITLES[i].cn; if (!tl.paused() || fs) speak(SUBTITLES[i].en); }
+      markChapters(t);
+    }
+    tl.eventCallback("onUpdate", () => sync(tl.time(), false));
+    tl.eventCallback("onComplete", () => { btnPlay.textContent = (segEnd != null && segEnd < DURATION - 0.01) ? "▶ 下一段" : "▶ 播放"; });
+    btnPlay.addEventListener("click", () => {
+      if (tl.paused()) {
+        const t = tl.time();
+        if (t >= stopAt() - 0.05) {
+          if (segEnd != null && segEnd < DURATION - 0.01) { const ni = CHAPTERS.findIndex(c => c.start >= segEnd - 0.001); jumpTo(ni >= 0 ? ni : 0, true); return; }
+          lastIdx = -1; setSeg(selMode.value === "seg" ? CHAPTERS[0].end : null); tl.seek(0);
+        }
+        tl.play(); btnPlay.textContent = "⏸ 暂停"; speak(SUBTITLES[Math.max(0, lastIdx)].en);
+      } else { tl.pause(); btnPlay.textContent = "▶ 播放"; speechSynthesis?.cancel?.(); }
+    });
+    btnRestart.addEventListener("click", () => { lastIdx = -1; curChap = -1; setSeg(selMode.value === "seg" ? CHAPTERS[0].end : null); tl.seek(0).play(); btnPlay.textContent = "⏸ 暂停"; sync(0.05, true); });
+    scrubber.addEventListener("input", e => { tl.pause(); btnPlay.textContent = "▶ 播放"; const t = Number(e.target.value); if (selMode.value === "seg") { const c = CHAPTERS.find(c => t >= c.start && t < c.end) || CHAPTERS[CHAPTERS.length - 1]; setSeg(c.end); } tl.seek(t); sync(t, false); });
+    selSpeed.addEventListener("change", e => tl.timeScale(Number(e.target.value) || 1));
+    tl.seek(1.0); sync(1.0, false);
+  </script>
+</body>
+</html>
