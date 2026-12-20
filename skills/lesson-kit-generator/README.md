@@ -14,6 +14,8 @@ lesson-kit-generator/
 ├── SKILL.md                    # 主流程：Step 0 定教材 → 收配置 → 教材图清单 → 视频（可选）→ 教案+PPT → 自检 → 交付 / 修改
 ├── README.md
 ├── scripts/
+│   ├── compat.py               # 跨平台适配：探测当前 Agent 平台 / 资产库根目录 / 文档·课件·提问通道（doctor · home · platform）
+│   ├── selftest.py             # 安装自检：结构、依赖、跨平台路径、脚本冒烟、视频模板（13 项，全 PASS 即装好）
 │   ├── textbook.py             # 教材检索/下载/转 md/大纲/渲染：library · versions · books · download · md · outline · render · subjects
 │   └── asset.py                # 班级档案 + 备课资产目录 + manifest 修改记录：class list/add · path · config · log · show
 └── references/
@@ -33,15 +35,34 @@ lesson-kit-generator/
 |---|---|---|
 | Python 3（`pymupdf`、`pillow`） | 渲染教材 PDF 页面、裁切教材原图；`pip install pymupdf pillow` | PDF 输入时必需 |
 | `hyperframes-motion-video` 技能（本仓另一个目录） | 生成动画视频 | 只要视频时必需 |
-| `workbuddy-pptx` / `workbuddy-docx` 技能（WorkBuddy 内置） | 生成 PPT / Word | WorkBuddy 下使用；其它平台用本平台可用的 Office 生成工具 |
-| `slidep` 命令行 | 创建、追加、截图校验幻灯片 | 配合 workbuddy-pptx 使用 |
+| Office 生成能力（平台适配，见下表） | 生成 PPT / Word | WorkBuddy：内置 `workbuddy-pptx` / `workbuddy-docx`（含 `slidep`）；其它平台：平台内置文档/演示能力，没有则 `python-docx` / `python-pptx` 兜底 |
 | 网络（GitHub 匿名 API 或 `gh` 已登录） | 联网取教材 PDF | 仅本地教材库没有该册时需要 |
 | 可选：`GITHUB_TOKEN` 或 `gh auth token` | 提高 GitHub API 限流额度 | 可选 |
+
+## 跨 Agent 工作台（不写死 WorkBuddy）
+
+开工前跑 `python3 scripts/compat.py doctor`，输出 `platform` / `library_root` / `channels` / `deps` / `tools`，按它走：
+
+| 能力 | WorkBuddy | 其它 Agent 工作台（豆包工作版 / 扣子 / 元宝 / Claude Code / Codex / Cursor 等） |
+|---|---|---|
+| 教案 `.docx` | `workbuddy-docx` 技能 | 平台内置文档生成能力；没有则 `python-docx` |
+| 课件 `.pptx` | `workbuddy-pptx` + `slidep` | 平台内置演示文稿能力；没有则 `python-pptx`（平台做不出放映动画就明说） |
+| 问用户选项 | `AskUserQuestion` | 平台自带提问工具；没有就正文编号列选项等用户回数字 |
+| 资产库根目录 | `~/WorkBuddy/lesson-kit-library/` | `~/lesson-kit-library/`（`LESSON_KIT_HOME` 可覆盖，全平台通用） |
+
+## 安装自检
+
+```bash
+python3 scripts/selftest.py        # 13 项检查，输出「结果：13 / 13 通过」且退出码 0 即装好
+python3 scripts/selftest.py -v     # 带明细
+```
+
+自检覆盖：核心文件与 frontmatter、references 登记、脚本不写死 WorkBuddy、平台识别（workbuddy / generic / claude-code）、`LESSON_KIT_HOME` 覆盖、`asset.py` 全流程（临时目录，不碰真实资产库）、`textbook.py` md 索引 + 页面渲染、配套动画视频技能与模板特性。
 
 ## 数据落盘位置（跨会话保留）
 
 ```text
-~/WorkBuddy/lesson-kit-library/
+<资产库根目录>/                        # WorkBuddy: ~/WorkBuddy/lesson-kit-library；其它平台: ~/lesson-kit-library
 ├── classes.json                      # 已登记班级（学段/年级/学科/版本/册次/默认课时）
 ├── textbooks/<学段>/<学科>/<版本-出版社>/*.pdf   # 教材库；同名 .md / .index.md 为检索索引
 └── 备课资产/<班级>/<学科>/<课题>/

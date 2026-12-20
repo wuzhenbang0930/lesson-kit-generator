@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """备课资产（班级 / 课题 / manifest / 修改记录）管理 —— lesson-kit-generator 专用。
 
-本地根目录：~/WorkBuddy/lesson-kit-library/
+本地根目录：由 compat.library_root() 决定（WorkBuddy: ~/WorkBuddy/lesson-kit-library；其它平台: ~/lesson-kit-library；可用环境变量 LESSON_KIT_HOME 覆盖）
   classes.json                          班级注册表（跨会话记忆）
   textbooks/...                         教材 PDF + 同名 .md / .index.md
   备课资产/<班级>/<学科>/<课题>/         一次备课的全部产物（中文目录，按班级管理）
@@ -27,7 +27,10 @@ import os
 import re
 import sys
 
-ROOT = os.path.join(os.path.expanduser("~"), "WorkBuddy", "lesson-kit-library")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from compat import library_root  # noqa: E402
+
+ROOT = library_root()
 CLASSES = os.path.join(ROOT, "classes.json")
 ASSETS = os.path.join(ROOT, "备课资产")
 

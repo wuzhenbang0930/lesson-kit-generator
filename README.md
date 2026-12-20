@@ -12,28 +12,72 @@
 > - [`skills/lesson-kit-generator/`](skills/lesson-kit-generator/SKILL.md) — 备课主技能
 > - [`skills/hyperframes-motion-video/`](skills/hyperframes-motion-video/SKILL.md) — 单文件 HTML 教学动画技能（被主技能调用，也可单独用）
 
-## 安装（WorkBuddy）
+## 跨 Agent 工作台（不写死 WorkBuddy）
+
+| 能力 | WorkBuddy | 其它 Agent 工作台（豆包工作版 / 扣子 / 元宝 / Claude Code / Codex / Cursor 等） |
+|---|---|---|
+| 教案 `.docx` | 内置 `workbuddy-docx` 技能 | 平台内置文档生成能力；没有则 `python-docx` 兜底 |
+| 课件 `.pptx` | 内置 `workbuddy-pptx` + `slidep` | 平台内置演示文稿生成能力；没有则 `python-pptx` 兜底 |
+| 问用户选项 | `AskUserQuestion` | 平台自带提问工具；没有则正文编号列选项等用户回数字 |
+| 资产库根目录 | `~/WorkBuddy/lesson-kit-library/` | `~/lesson-kit-library/`（`LESSON_KIT_HOME` 可覆盖，全平台通用） |
+
+机制：开工前跑 `python3 skills/lesson-kit-generator/scripts/compat.py doctor`，它按环境自动识别平台，输出 `platform` / `library_root` / `channels`，SKILL.md 按输出走对应通道。脚本没有硬编码任何平台路径，Skill 文档只把 WorkBuddy 当其中一个分支。
+
+## 安装
+
+### WorkBuddy
 
 ```bash
-git clone https://github.com/wuzhenbang0930/lesson-kit-generator.git /tmp/lesson-kit
+git clone --depth 1 https://github.com/wuzhenbang0930/lesson-kit-generator.git /tmp/lesson-kit
 cp -R /tmp/lesson-kit/skills/lesson-kit-generator   ~/.workbuddy/skills/
 cp -R /tmp/lesson-kit/skills/hyperframes-motion-video ~/.workbuddy/skills/
 pip install pymupdf pillow
 ```
 
-新开会话说「备高一英语人教版必修一 Unit 3 第一节」即可触发。它会先问你：**哪个班 → 学科 → 教材版本 → 哪一册 → 哪一章**（必须你选，不替你定），再问 PPT 页数、教案篇幅、保留板块、画风、要不要动画视频。
-
-### 让任意 Agent 帮你装（一条提示词）
+### 任意 Agent 工作台（一条提示词，整段复制）
 
 ```text
-请读取 https://github.com/wuzhenbang0930/lesson-kit-generator 的 README.md 和 skills/lesson-kit-generator/SKILL.md，帮我把这个技能装到本地：
-1. git clone --depth 1 https://github.com/wuzhenbang0930/lesson-kit-generator.git 到临时目录；
-2. 把 skills/lesson-kit-generator 和 skills/hyperframes-motion-video 两个文件夹放到技能目录——WorkBuddy 放 ~/.workbuddy/skills/（或当前项目 .workbuddy/skills/），Claude Code 放 ~/.claude/skills/，其他平台放进工作区；
-3. 检查 python3 -c "import fitz, PIL"，失败就 pip install pymupdf pillow -i https://mirrors.aliyun.com/pypi/simple/；
-4. 装好后读一遍 SKILL.md，告诉我第一步要问我什么，然后开始备课。
+请帮我把「教材原图级・教案 + 可视化 PPT 生成助手」这套技能装到本地并跑通自检。不要问我用哪个平台，你自己判断，按下面做：
+
+【一、装文件】
+1. 技能目录按你的平台放：
+   - WorkBuddy → ~/.workbuddy/skills/（或当前项目 .workbuddy/skills/）
+   - Claude Code → ~/.claude/skills/
+   - Codex / Cursor / 其它 Agent → 放你自己的技能或插件目录；没有这个目录就在工作区建 skills/ 放进去，并在每次会话开始时自动读这两个 SKILL.md
+2. 拿到文件（二选一）：
+   A 能联网：git clone --depth 1 https://github.com/wuzhenbang0930/lesson-kit-generator.git /tmp/lesson-kit
+   B 不能联网：跟我说一声，我把 lesson-kit-bundle.zip 传给你解压
+   把 skills/lesson-kit-generator 和 skills/hyperframes-motion-video 两个文件夹整体放进技能目录。
+3. 装依赖：执行 python3 -c "import fitz, PIL"，报错就执行
+   pip install pymupdf pillow -i https://mirrors.aliyun.com/pypi/simple/
+   （没有 pip 就 pip3，还不行就告诉我缺什么）
+
+【二、自检，必须过】
+4. 跑：python3 <技能目录>/lesson-kit-generator/scripts/selftest.py
+   看到「结果：13 / 13 通过」才算装好。有 FAIL 就把完整报错发我，别跳过、别自己改测试。
+5. 跑：python3 <技能目录>/lesson-kit-generator/scripts/compat.py doctor
+   把输出里的 platform、library_root、channels 三项原样告诉我。
+
+【三、平台规则，别搞混】
+6. 这个技能不绑死 WorkBuddy：
+   - 在 WorkBuddy 上：教案用内置 workbuddy-docx，课件用内置 workbuddy-pptx（+ slidep），提问用 AskUserQuestion，资产库 ~/WorkBuddy/lesson-kit-library/。
+   - 在别的 Agent 上：用你自己的内置文档 / 演示文稿 / 提问能力；你内置的做不到，再用 python-docx / python-pptx 兜底，并在交付时说明。资产库 ~/lesson-kit-library/。
+   - 不管哪个平台，都先读 skills/lesson-kit-generator/SKILL.md，按里面的「平台适配」和流程执行，不要照搬 WorkBuddy 的工具名。
+
+【四、装完回复】
+只回我三件事：1) 自检结果；2) doctor 的 platform / library_root / channels；3) SKILL.md 里 Step 0 要求我第一步必须先定什么。先别开始备课。
 ```
 
-不能联网的 Agent：下载 [最新 Release](https://github.com/wuzhenbang0930/lesson-kit-generator/releases) 里的 `lesson-kit-bundle-v1.0.0.zip` 上传，再贴 [安装说明.md](安装说明.md) 里的提示词。
+离线包（不能联网的 Agent）：下载 [最新 Release](https://github.com/wuzhenbang0930/lesson-kit-generator/releases) 里的 `lesson-kit-bundle-v1.1.0.zip` 上传，贴上面的提示词，第 2 步换成「解压我上传的压缩包，把里面两个文件夹放进技能目录」。完整版提示词见 [安装提示词.md](安装提示词.md)。
+
+## 安装自检
+
+```bash
+python3 skills/lesson-kit-generator/scripts/selftest.py       # 13 项，全 PASS 且退出码 0 即装好
+python3 skills/lesson-kit-generator/scripts/selftest.py -v    # 带明细
+```
+
+覆盖：核心文件与 frontmatter、references 登记、脚本不写死 WorkBuddy、平台识别（workbuddy / generic / claude-code）、`LESSON_KIT_HOME` 覆盖、`asset.py` 全流程（临时目录，不碰真实资产库）、`textbook.py` md 索引 + 页面渲染、配套动画视频技能与模板特性。
 
 ## 使用流程
 
@@ -51,9 +95,11 @@ pip install pymupdf pillow
 
 ```text
 skills/lesson-kit-generator/
-├── SKILL.md                  # 主流程
+├── SKILL.md                  # 主流程（含「平台适配」）
 ├── README.md
 ├── scripts/
+│   ├── compat.py             # 平台探测 + 资产库根目录 + 文档/课件/提问通道
+│   ├── selftest.py           # 安装自检（13 项）
 │   ├── textbook.py           # 教材检索/下载/转 md/大纲/渲染
 │   └── asset.py              # 班级档案 + 按班级归档的备课资产 + 修改记录
 └── references/
@@ -71,18 +117,12 @@ skills/hyperframes-motion-video/
 └── assets/template.html      # 零依赖模板
 
 plugin/lesson-kit/            # WorkBuddy 插件包（plugin.json + 图标 + 两个技能）
-安装说明.md                   # 安装方式与各平台提示词
+安装提示词.md                  # 给任意 Agent 的安装/自检提示词（整段复制）
+安装说明.md                   # 各平台安装方式与依赖
 ```
 
 ## 依赖
 
 - Python 3 + `pymupdf`（渲染教材 PDF 页面）、`pillow`（裁图）
-- WorkBuddy 内置 `workbuddy-pptx`、`workbuddy-docx` 技能与 `slidep` 命令行；其它平台用该平台可用的 Office 生成工具替代
-- 联网取教材：GitHub `TapXWorld/ChinaTextbook`（公开电子课本），匿名 API 限流时可 `gh auth login`
-
-数据落盘在 `~/WorkBuddy/lesson-kit-library/`（班级档案、教材 PDF 与 md 索引、`备课资产/<班级>/<学科>/<课题>/`）。
-
-## 版权与免责
-
-教材 PDF 来自公开仓库，版权归原出版社，仓库无 LICENSE 声明：**仅限课堂教学使用，不二次分发**。
-本仓库是给教师备课提效的工具，生成的教案与课件请由授课教师自行复核后使用。
+- WorkBuddy：内置 `workbuddy-pptx`、`workbuddy-docx` 技能与 `slidep` 命令行
+- 其它平台：平台内置的文档 / 演示文稿生成能力；没有则 `python-docx` / `python-pptx` 兜底

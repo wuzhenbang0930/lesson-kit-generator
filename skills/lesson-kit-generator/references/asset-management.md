@@ -5,7 +5,7 @@
 ## 目录结构
 
 ```
-~/WorkBuddy/lesson-kit-library/
+<资产库根目录>/                      # WorkBuddy: ~/WorkBuddy/lesson-kit-library；其它平台: ~/lesson-kit-library；可用 LESSON_KIT_HOME 覆盖
 ├── classes.json                          班级注册表（班级 / 学段 / 年级 / 学科 / 版本 / 册次 / 默认课时 / 学生特点）
 ├── textbooks/                            教材库（PDF + 同名 .md / .index.md）
 │   └── <学段>/<学科>/<版本-出版社>/<书名>.pdf
@@ -64,8 +64,8 @@ python3 $S show <资产目录>                  # 看资产全貌 + 最近修改
 1. **定位**：读 `manifest.json` 找到对象和文件（`plan` / `slides` / `video:<slug>`）。用户没说改哪一块 → 先按 `question-templates.md` 最后一节追问，别猜。
 2. **说清改法**：先把「现在是什么 → 改成什么」一句话复述给用户确认；只改被点名的一处，不动其他页/其他模块。
 3. **改**：
-   - 教案：用 `workbuddy-docx` 的编辑通道原位改（打开同一文件改，不重新生成整篇）。
-   - 课件：用 `workbuddy-pptx` 的编辑通道只改指定页（打开同一 pptx，`page` 级替换），不动其他页；改完重新核对页脚页码没串。
+   - 教案：用「文档通道」原位改（打开同一文件改，不重新生成整篇；WorkBuddy 为 `workbuddy-docx` 编辑通道）。
+   - 课件：用「课件通道」只改指定页（WorkBuddy 为 `workbuddy-pptx` 编辑通道，`page` 级替换），不动其他页；改完重新核对页脚页码没串。
    - 动画视频：直接编辑 `video/<slug>.html` 里对应幕（`const scenes` 数组），保留时间轴总长与其余幕不动。
 4. **连带一致性**（必须做，但只动受影响的最小范围）：
    - 改知识点/结论/答案 → 同步 PPT 对应内容页与讲稿备注、教案「教学过程」对应行、视频对应幕。
@@ -76,7 +76,7 @@ python3 $S show <资产目录>                  # 看资产全貌 + 最近修改
 
 ## 交付后确认（Step 7 必做）
 
-生成完并自检后，用 AskUserQuestion 问「要改哪一块」（选项：没问题 / 改教案 / 改 PPT / 改动画视频，见 `question-templates.md` 第 10 条）。用户选改 → 进上面的修改协议；选没问题 → 结束。
+生成完并自检后，用提问工具问「要改哪一块」（选项：没问题 / 改教案 / 改 PPT / 改动画视频，见 `question-templates.md` 第 10 条）。用户选改 → 进上面的修改协议；选没问题 → 结束。
 
 ## 班级记忆
 

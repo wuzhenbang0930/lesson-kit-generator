@@ -33,7 +33,10 @@ ALT_REPO = "GalliumNitride-DL/HighSchoolTextbooks"
 ALT_BRANCH = "main"
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".cache")
 # 本地教材库：下载的 PDF 统一落这里，下次同版本同册直接复用，不再联网
-LIB_DIR = os.path.join(os.path.expanduser("~"), "WorkBuddy", "lesson-kit-library", "textbooks")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from compat import library_root  # noqa: E402
+
+LIB_DIR = os.path.join(library_root(), "textbooks")
 API = "https://api.github.com/repos/{repo}/contents/{path}?ref={branch}"
 RAW = "https://raw.githubusercontent.com/{repo}/{branch}/{path}"
 
@@ -413,7 +416,7 @@ def main():
     p.add_argument("subject")
     p.add_argument("version")
     p.add_argument("book", nargs="?", default=None)
-    p.add_argument("--out", default=None, help="指定下载目录；不传则存入本地教材库 ~/WorkBuddy/lesson-kit-library/textbooks/")
+    p.add_argument("--out", default=None, help="指定下载目录；不传则存入本地教材库（compat.library_root()/textbooks，WorkBuddy 为 ~/WorkBuddy/lesson-kit-library/textbooks）")
     p.set_defaults(func=cmd_download)
 
     p = sub.add_parser("render")

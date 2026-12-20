@@ -35,7 +35,7 @@
 
 ## 生成方式
 
-调用 `hyperframes-motion-video` 技能（一般装在 `~/.workbuddy/skills/hyperframes-motion-video/`，或在项目级 `.workbuddy/skills/`），读它的 `SKILL.md` 与 `assets/template.html`：
+调用 `hyperframes-motion-video` 技能（与本技能同级目录：WorkBuddy 一般是 `~/.workbuddy/skills/hyperframes-motion-video/`；其它平台在其技能目录或工作区 `skills/`，找不到就全盘搜 `hyperframes-motion-video/SKILL.md`），读它的 `SKILL.md` 与 `assets/template.html`：
 
 1. 主题写成该页那**一个认知卡点**，不写整章名；内容不引入教材与教案以外的内容，不编造数据。
 2. 幕数按内容拆（每幕 4-7 秒），总时长 = 各幕之和，写进 `SUBTITLES` 与 `DURATION`。
@@ -46,7 +46,7 @@
 
 ## PPT 里怎么挂链接
 
-用 `workbuddy-pptx` 的 `href` 能力（Text / Box / Picture 均可挂）：
+用「课件通道」的链接能力（WorkBuddy 为 `workbuddy-pptx` 的 `href`，Text / Box / Picture 均可挂；其它平台用内置形状/图片超链接或 python-pptx 的 `click_action.hyperlink.address`）：
 
 - 该页**右上角**放小胶囊按钮：`Box href="video/p07_<topic>.html"`，文案「▶ 播放动画（约 XX 秒）」，主色填充白字，约 150×44，不遮正文与配图。
 - 链接写**相对路径**（相对 pptx 所在资产目录），不写 `file:///Users/...`。
@@ -56,7 +56,7 @@
 ## 交付目录结构（班级资产目录内）
 
 ```
-~/WorkBuddy/lesson-kit-library/备课资产/<班级>/<学科>/<课题>/
+<资产库根目录>/备课资产/<班级>/<学科>/<课题>/   # WorkBuddy: ~/WorkBuddy/lesson-kit-library/…
 ├── 教案-<课题>.docx
 ├── 课件-<课题>.pptx
 ├── manifest.json

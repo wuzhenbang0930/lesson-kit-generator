@@ -1,6 +1,6 @@
 # 产物 2：逐页可视化 PPT（.pptx）规范
 
-用 `workbuddy-pptx` 技能生成，禁止自己用 python-pptx 拼。
+走「课件通道」（见 SKILL.md 平台适配）：WorkBuddy 用 `workbuddy-pptx` 技能（禁止自拼 python-pptx）；其它平台用本平台内置演示文稿生成能力，没有再用 python-pptx 兜底。
 
 ## 页数与页面构成
 
@@ -52,7 +52,7 @@
 
 ## 动画与互动（每页至少 1 个动画，互动靠"点一下"）
 
-用 workbuddy-pptx 的 `<Animation>`（`references/dsl/animation.md`）：
+WorkBuddy 用 workbuddy-pptx 的 `<Animation>`（`references/dsl/animation.md`）；其它平台用本平台内置的动画/出现方式（如 python-pptx 写 `<p:timing>` 的 appear on click）；平台确实做不到放映动画时，按「答案先隐藏/换页揭示」变通，并在交付时明说：
 
 | 场景 | 写法 | 用意 |
 |---|---|---|

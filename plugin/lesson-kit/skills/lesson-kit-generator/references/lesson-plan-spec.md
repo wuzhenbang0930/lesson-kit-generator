@@ -1,6 +1,6 @@
 # 产物 1：标准课时教案（.docx）结构与规范
 
-用 `workbuddy-docx` 技能生成，禁止自己用 python-docx 拼。
+走「文档通道」（见 SKILL.md 平台适配）：WorkBuddy 用 `workbuddy-docx` 技能（禁止自拼 python-docx）；其它平台用本平台内置文档生成能力，没有再用 python-docx 兜底。
 
 ## 固定模块（顺序不可增减）
 

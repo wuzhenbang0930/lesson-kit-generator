@@ -56,7 +56,7 @@
 
 ## 本地教材库（优先）
 
-- 路径：`~/WorkBuddy/lesson-kit-library/textbooks/<学段>/<学科>/<版本>/<书名>.pdf`
+- 路径：`<资产库根目录>/textbooks/<学段>/<学科>/<版本>/<书名>.pdf`（WorkBuddy 为 `~/WorkBuddy/lesson-kit-library/textbooks/…`；其它平台为 `~/lesson-kit-library/textbooks/…`，`python3 scripts/compat.py home` 可查）
 - 规则：**每次先查本地**，本地有就不联网、不重复下载；`download` 命令也内置了本地命中直接返回的逻辑。
 - 查看：`python3 scripts/textbook.py library`（可带关键词过滤，如 `library 英语`）
 - 清理：直接删对应 PDF 即可，脚本下次会重新拉取。

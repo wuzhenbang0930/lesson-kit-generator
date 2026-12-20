@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "lesson-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "教材原图级备课插件：按班级管理资产，从选定教材版本自动生成标准教案（docx）、可视化课件（pptx，教材原图还原 + 点击动画 + 4 套画风）与可选课堂动画视频（单文件 HTML，内容大纲由用户提出）。",
   "author": {
     "name": "wuzhenbang0930",
